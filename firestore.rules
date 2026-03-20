@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - email: string (required)
+    //   - createdAt: number (required, immutable)
+    //
+    // Collection: users/{userId}/profiles
+    // Document ID: {profileId}
+    // Fields:
+    //   - name: string (required)
+    //   - age: number (required)
+    //   - blood_type: string (required)
+    //   - conditions: list of strings (required)
+    //   - medications: list of objects (required)
+    //   - allergies: list of objects (required)
+    //   - emergency_contact: object (required)
+    //   - ownerId: string (required, immutable)
+    //   - createdAt: number (required, immutable)
+    //   - updatedAt: number (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(allowedFields) {
+      return request.resource.data.keys().hasOnly(allowedFields);
+    }
+
+    function hasRequiredFields(requiredFields) {
+      return request.resource.data.keys().hasAll(requiredFields);
+    }
+
+    function isImmutable(field) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([field]);
+    }
+
+    // Domain Validators
+    function isValidUser() {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(['email', 'createdAt']) &&
+             hasRequiredFields(['email', 'createdAt']) &&
+             data.email is string && data.email.size() >= 0 && data.email.size() < 100 &&
+             data.createdAt is number;
+    }
+
+    function isValidProfile(userId) {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(['id', 'name', 'age', 'blood_type', 'conditions', 'medications', 'allergies', 'emergency_contact', 'ownerId', 'createdAt', 'updatedAt']) &&
+             hasRequiredFields(['id', 'name', 'age', 'blood_type', 'conditions', 'medications', 'allergies', 'emergency_contact', 'ownerId', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.age is number && data.age >= 0 && data.age < 150 &&
+             data.blood_type is string && data.blood_type.size() <= 10 &&
+             data.conditions is list && data.conditions.size() <= 50 &&
+             data.medications is list && data.medications.size() <= 50 &&
+             data.allergies is list && data.allergies.size() <= 50 &&
+             data.emergency_contact is map && data.emergency_contact.keys().hasOnly(['name', 'phone', 'relationship']) &&
+             data.emergency_contact.name is string && data.emergency_contact.name.size() <= 100 &&
+             data.emergency_contact.phone is string && data.emergency_contact.phone.size() <= 50 &&
+             data.emergency_contact.relationship is string && data.emergency_contact.relationship.size() <= 50 &&
+             data.ownerId == userId &&
+             data.createdAt is number &&
+             data.updatedAt is number;
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser();
+      allow update: if isOwner(userId) && isValidUser() && isImmutable('createdAt');
+      allow delete: if isOwner(userId);
+      
+      match /profiles/{profileId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidProfile(userId);
+        allow update: if isOwner(userId) && isValidProfile(userId) && isImmutable('createdAt') && isImmutable('ownerId');
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

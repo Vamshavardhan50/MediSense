@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User account document",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "Medication": {
+      "title": "Medication",
+      "description": "Prescribed or OTC medication",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "dosage": { "type": "string" },
+        "frequency": { "type": "string" },
+        "instructions": { "type": "string" },
+        "start_date": { "type": "string" },
+        "quantity": { "type": "number" },
+        "daily_dosage": { "type": "number" }
+      },
+      "required": ["name", "dosage", "frequency"]
+    },
+    "Allergy": {
+      "title": "Allergy",
+      "description": "Patient allergy",
+      "type": "object",
+      "properties": {
+        "allergen": { "type": "string" },
+        "severity": { "type": "string" }
+      },
+      "required": ["allergen", "severity"]
+    },
+    "EmergencyContact": {
+      "title": "Emergency Contact",
+      "description": "Emergency contact info",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "relationship": { "type": "string" }
+      },
+      "required": ["name", "phone", "relationship"]
+    },
+    "PatientProfile": {
+      "title": "Patient Profile",
+      "description": "A medical profile for the user or a family member",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "age": { "type": "number" },
+        "blood_type": { "type": "string" },
+        "conditions": { "type": "array", "items": { "type": "string" } },
+        "medications": { "type": "array", "items": { "$ref": "Medication" } },
+        "allergies": { "type": "array", "items": { "$ref": "Allergy" } },
+        "emergency_contact": { "$ref": "EmergencyContact" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name", "age", "blood_type", "conditions", "medications", "allergies", "emergency_contact", "ownerId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User's main account document"
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": "PatientProfile",
+      "description": "Patient profiles managed by the user"
+    }
+  }
+}
