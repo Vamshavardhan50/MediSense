@@ -71,40 +71,55 @@ const MedicalDisclaimer = () => (
 );
 
 const LoadingOverlay = ({ message }: { message: string }) => (
-  <div 
+  <div
     className="fixed inset-0 bg-white/80 backdrop-blur-md z-[100] flex flex-col items-center justify-center"
     role="status"
     aria-live="polite"
+    aria-label={`Loading: ${message}`}
   >
-    <motion.div 
+    <motion.div
       animate={{ rotate: 360 }}
       transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
       className="mb-6 relative"
+      aria-hidden="true"
     >
       <div className="absolute inset-0 bg-blue-100 rounded-full blur-xl opacity-50"></div>
       <Activity className="w-12 h-12 text-blue-600 relative z-10" />
     </motion.div>
-    <p className="text-blue-900 font-semibold text-lg animate-pulse">{message}</p>
+    <p className="text-blue-900 font-semibold text-lg animate-pulse" id="loading-message">{message}</p>
+    <span className="sr-only">Please wait while we process your request.</span>
   </div>
 );
 
-const Card = ({ children, title, icon: Icon, className = "", action }: any) => (
-  <motion.div 
+const Card = ({ children, title, icon: Icon, className = "", action, role = "region" }: any) => (
+  <motion.section
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
     className={`bg-white rounded-2xl border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden ${className}`}
+    role={role}
+    aria-labelledby={title ? `card-title-${title.replace(/\s+/g, '-').toLowerCase()}` : undefined}
+    tabIndex={0}
   >
     {title && (
-      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+      <header className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
         <div className="flex items-center gap-3">
-          {Icon && <div className="p-2 bg-blue-100/50 rounded-lg"><Icon className="w-5 h-5 text-blue-600" /></div>}
-          <h3 className="font-semibold text-slate-800">{title}</h3>
+          {Icon && (
+            <div className="p-2 bg-blue-100/50 rounded-lg" aria-hidden="true">
+              <Icon className="w-5 h-5 text-blue-600" />
+            </div>
+          )}
+          <h3
+            className="font-semibold text-slate-800"
+            id={`card-title-${title.replace(/\s+/g, '-').toLowerCase()}`}
+          >
+            {title}
+          </h3>
         </div>
-        {action && <div>{action}</div>}
-      </div>
+        {action && <div role="toolbar">{action}</div>}
+      </header>
     )}
     <div className="p-5 md:p-6">{children}</div>
-  </motion.div>
+  </motion.section>
 );
 
 export default function App() {
